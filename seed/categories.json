@@ -1,0 +1,102 @@
+[
+    {
+        "name": "Retail & E-commerce",
+        "slug": "retail",
+        "description": "Brick-and-mortar and online retail businesses selling physical products",
+        "icon": "shopping_cart",
+        "color": "#e74c3c",
+        "tone_keywords": ["exciting","deal-driven","urgency","customer-first","trendy","value-focused"],
+        "audience_keywords": ["shoppers","deal-seekers","loyal customers","bargain hunters","style-conscious consumers"],
+        "cta_templates": ["Shop Now","Browse Deals","Claim Your Discount","Add to Cart","Get Yours Today"]
+    },
+    {
+        "name": "SaaS & Technology",
+        "slug": "saas",
+        "description": "Software-as-a-service, tech products, and digital tools",
+        "icon": "laptop",
+        "color": "#3498db",
+        "tone_keywords": ["innovative","ROI-focused","professional","data-driven","scalable","cutting-edge"],
+        "audience_keywords": ["decision-makers","teams","developers","startups","enterprise leaders","tech professionals"],
+        "cta_templates": ["Start Free Trial","See Demo","Upgrade Now","Learn More","Get Started"]
+    },
+    {
+        "name": "Food & Beverage",
+        "slug": "food-beverage",
+        "description": "Restaurants, cafes, food brands, and beverage companies",
+        "icon": "local_cafe",
+        "color": "#e67e22",
+        "tone_keywords": ["appetizing","community","fresh","indulgent","cozy","artisanal"],
+        "audience_keywords": ["foodies","families","health-conscious diners","local community","food lovers"],
+        "cta_templates": ["Order Now","Reserve a Table","Try It Today","View Menu","Get Delivery"]
+    },
+    {
+        "name": "Healthcare & Wellness",
+        "slug": "healthcare",
+        "description": "Healthcare providers, wellness brands, and medical services",
+        "icon": "favorite",
+        "color": "#1abc9c",
+        "tone_keywords": ["compassionate","trustworthy","evidence-based","caring","empowering","holistic"],
+        "audience_keywords": ["patients","health-seekers","caregivers","wellness enthusiasts","families"],
+        "cta_templates": ["Book Appointment","Learn More","Take the First Step","Get Your Free Consultation","Start Your Journey"]
+    },
+    {
+        "name": "Real Estate",
+        "slug": "real-estate",
+        "description": "Real estate agents, property management, and housing services",
+        "icon": "home",
+        "color": "#2c3e50",
+        "tone_keywords": ["aspirational","investment-savvy","local-expert","luxury","family-friendly","trustworthy"],
+        "audience_keywords": ["homebuyers","investors","first-time buyers","families","relocators","property owners"],
+        "cta_templates": ["Schedule a Viewing","See Listings","Get Your Free Valuation","Contact Agent","Explore Homes"]
+    },
+    {
+        "name": "Fitness & Sports",
+        "slug": "fitness",
+        "description": "Gyms, fitness brands, sports equipment, and athletic services",
+        "icon": "emoji_events",
+        "color": "#27ae60",
+        "tone_keywords": ["motivational","energetic","goal-oriented","empowering","dynamic","strong"],
+        "audience_keywords": ["athletes","fitness enthusiasts","beginners","gym-goers","health-conscious individuals"],
+        "cta_templates": ["Join Now","Start Your Free Week","Shop Gear","Sign Up Today","Transform Today"]
+    },
+    {
+        "name": "Education & Training",
+        "slug": "education",
+        "description": "Schools, online courses, training providers, and educational tools",
+        "icon": "school",
+        "color": "#8e44ad",
+        "tone_keywords": ["knowledgeable","accessible","growth-minded","inspiring","expert","supportive"],
+        "audience_keywords": ["students","professionals","lifelong learners","parents","career changers"],
+        "cta_templates": ["Enroll Now","Start Learning","Get Certified","Download Syllabus","Join the Course"]
+    },
+    {
+        "name": "Beauty & Personal Care",
+        "slug": "beauty",
+        "description": "Cosmetics, skincare, salons, and personal care brands",
+        "icon": "auto_awesome",
+        "color": "#e91e8c",
+        "tone_keywords": ["glamorous","self-care","trending","confident","luxurious","radiant"],
+        "audience_keywords": ["beauty enthusiasts","skincare lovers","self-care advocates","makeup artists","trend followers"],
+        "cta_templates": ["Shop the Look","Try It Now","Get Your Glow","Book Treatment","Discover Your Shade"]
+    },
+    {
+        "name": "Finance & Insurance",
+        "slug": "finance",
+        "description": "Banks, fintech, insurance providers, and financial advisors",
+        "icon": "account_balance",
+        "color": "#34495e",
+        "tone_keywords": ["trustworthy","secure","strategic","growth-oriented","transparent","reliable"],
+        "audience_keywords": ["savers","investors","business owners","families planning ahead","young professionals"],
+        "cta_templates": ["Get a Quote","Open an Account","Schedule Consultation","Calculate Savings","Learn More"]
+    },
+    {
+        "name": "Nonprofit & Causes",
+        "slug": "nonprofit",
+        "description": "Nonprofits, charities, social causes, and community organizations",
+        "icon": "people",
+        "color": "#16a085",
+        "tone_keywords": ["impactful","community","grateful","mission-driven","hopeful","urgent"],
+        "audience_keywords": ["donors","volunteers","community members","advocates","supporters"],
+        "cta_templates": ["Donate Now","Volunteer Today","Share Our Mission","Join the Movement","Make a Difference"]
+    }
+]
