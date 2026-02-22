@@ -118,6 +118,16 @@ try {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     $messages[] = "Table 'campaigns' created.";
 
+    $pdo->exec("CREATE TABLE IF NOT EXISTS `event_notes` (
+        `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        `event_id` INT UNSIGNED NOT NULL,
+        `note_text` TEXT NOT NULL,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (`event_id`) REFERENCES `events`(`id`) ON DELETE CASCADE,
+        INDEX `idx_event_id` (`event_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $messages[] = "Table 'event_notes' created.";
+
     $pdo->exec("CREATE TABLE IF NOT EXISTS `user_settings` (
         `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
         `setting_key` VARCHAR(100) NOT NULL UNIQUE,
@@ -203,7 +213,7 @@ try {
 
     // --- Verification ---
     $counts = [];
-    foreach (['categories', 'events', 'content_briefs', 'campaigns', 'user_settings'] as $table) {
+    foreach (['categories', 'events', 'content_briefs', 'campaigns', 'event_notes', 'user_settings'] as $table) {
         $counts[$table] = (int) $pdo->query("SELECT COUNT(*) as c FROM `$table`")->fetch()['c'];
     }
 

@@ -5,10 +5,13 @@ $currentPage = basename($_SERVER['SCRIPT_NAME'], '.php');
 
 // Breadcrumb mapping
 $breadcrumbMap = [
-    'index'    => ['icon' => 'dashboard',     'label' => 'Dashboard'],
-    'events'   => ['icon' => 'date_range',    'label' => 'Events'],
-    'generate' => ['icon' => 'auto_fix_high', 'label' => 'Generate Brief'],
-    'export'   => ['icon' => 'file_download', 'label' => 'Export'],
+    'index'      => ['icon' => 'dashboard',     'label' => 'Dashboard'],
+    'events'     => ['icon' => 'date_range',    'label' => 'Events'],
+    'generate'   => ['icon' => 'auto_fix_high', 'label' => 'Generate Brief'],
+    'export'     => ['icon' => 'file_download', 'label' => 'Export'],
+    'analytics'  => ['icon' => 'bar_chart',     'label' => 'Analytics'],
+    'campaigns'  => ['icon' => 'view_kanban',   'label' => 'Campaigns'],
+    'csv'        => ['icon' => 'table_chart',   'label' => 'CSV Import/Export'],
 ];
 ?>
 <!DOCTYPE html>
@@ -40,6 +43,15 @@ $breadcrumbMap = [
             <i class="material-icons left">event</i><?= APP_NAME ?>
         </a>
         <a href="#" data-target="mobile-nav" class="sidenav-trigger"><i class="material-icons">menu</i></a>
+        <!-- Nav Search -->
+        <div class="nav-search-wrapper hide-on-med-and-down">
+            <div style="position:relative;display:inline-block;vertical-align:middle;margin-right:0.5rem">
+                <input type="text" id="navSearchInput" placeholder="Search events..." autocomplete="off"
+                    style="background:rgba(255,255,255,0.15);border:none;border-radius:4px;padding:0 0.75rem 0 2rem;height:36px;color:#fff;width:200px;font-size:0.85rem;outline:none">
+                <i class="material-icons" style="position:absolute;left:0.4rem;top:50%;transform:translateY(-50%);font-size:1.1rem;color:rgba(255,255,255,0.7)">search</i>
+                <div id="navSearchResults" class="search-results-dropdown hide"></div>
+            </div>
+        </div>
         <ul class="right hide-on-med-and-down">
             <li <?= $currentPage === 'index' ? 'class="active"' : '' ?>>
                 <a href="index.php"><i class="material-icons left">dashboard</i>Dashboard</a>
@@ -53,10 +65,11 @@ $breadcrumbMap = [
             <li <?= $currentPage === 'export' ? 'class="active"' : '' ?>>
                 <a href="export.php"><i class="material-icons left">file_download</i>Export</a>
             </li>
-            <li>
-                <a href="export.php?scope=all" title="Export Full Calendar ICS">
-                    <i class="material-icons left">calendar_today</i>Export to Google
-                </a>
+            <li <?= $currentPage === 'analytics' ? 'class="active"' : '' ?>>
+                <a href="analytics.php"><i class="material-icons left">bar_chart</i>Analytics</a>
+            </li>
+            <li <?= $currentPage === 'campaigns' ? 'class="active"' : '' ?>>
+                <a href="campaigns.php"><i class="material-icons left">view_kanban</i>Campaigns</a>
             </li>
             <li>
                 <a href="#!" onclick="toggleDarkMode()" title="Toggle Dark Mode" class="dark-mode-toggle">
@@ -78,6 +91,16 @@ $breadcrumbMap = [
     <li><a href="events.php"><i class="material-icons">date_range</i>Events</a></li>
     <li><a href="generate.php"><i class="material-icons">auto_fix_high</i>Generate Brief</a></li>
     <li><a href="export.php"><i class="material-icons">file_download</i>Export</a></li>
+    <li><a href="analytics.php"><i class="material-icons">bar_chart</i>Analytics</a></li>
+    <li><a href="campaigns.php"><i class="material-icons">view_kanban</i>Campaigns</a></li>
+    <li><a href="csv.php"><i class="material-icons">table_chart</i>CSV Import/Export</a></li>
+    <li class="divider"></li>
+    <li>
+        <div style="padding:0 2rem">
+            <input type="text" id="sidenavSearchInput" placeholder="Search events..." autocomplete="off"
+                style="font-size:0.85rem;height:2rem;margin:0;border:1px solid #ccc;padding:0 0.5rem;border-radius:4px">
+        </div>
+    </li>
     <li class="divider"></li>
     <li><a href="export.php?scope=all"><i class="material-icons">calendar_today</i>Export to Google Calendar</a></li>
     <li class="divider"></li>

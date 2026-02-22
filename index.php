@@ -207,6 +207,22 @@ $typeLabels = EVENT_TYPE_LABELS;
         </div>
         <p id="modalEventDesc" class="mb-2"></p>
         <div id="modalEventHashtags" class="mb-2"></div>
+
+        <!-- Event Notes Section -->
+        <div class="event-notes-section mt-2">
+            <h6 style="font-size:0.8rem;font-weight:600;text-transform:uppercase;color:var(--mc-text-muted);margin-bottom:0.5rem">
+                <i class="material-icons" style="font-size:0.9rem;vertical-align:middle">sticky_note_2</i> Notes
+            </h6>
+            <div id="eventNotesList"></div>
+            <div class="note-input-wrapper mt-1">
+                <div class="flex-row flex-gap-1">
+                    <input type="text" id="noteInput" placeholder="Add a note..." style="flex:1;font-size:0.85rem;height:2rem;margin:0;border:1px solid var(--mc-border);padding:0 0.5rem;border-radius:4px">
+                    <button class="btn btn-small waves-effect waves-light" onclick="addNote()" style="height:2rem;line-height:2rem;padding:0 1rem">
+                        <i class="material-icons" style="font-size:1rem">add</i>
+                    </button>
+                </div>
+            </div>
+        </div>
     </div>
     <div class="modal-footer">
         <a id="modalExportICS" href="#" class="btn-flat waves-effect green-text">

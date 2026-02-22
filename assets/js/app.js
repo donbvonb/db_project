@@ -62,6 +62,7 @@
 
         initCalendar();
         initFilters();
+        initNavSearch();
     });
 
     // --- Dark Mode ---
@@ -111,9 +112,67 @@
             },
             height: 'auto',
             navLinks: true,
-            editable: false,
+            editable: true,
+            eventStartEditable: true,
+            eventDurationEditable: true,
             dayMaxEvents: 4,
             moreLinkClick: 'popover',
+            eventDrop: function(info) {
+                var evt = info.event;
+                var newDate = evt.startStr;
+                var newEnd = evt.endStr || null;
+                fetch('api.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({
+                        action: 'update_event_date',
+                        event_id: evt.extendedProps.id,
+                        new_date: newDate,
+                        new_end_date: newEnd || '',
+                        csrf_token: CSRF
+                    })
+                })
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    if (data.success) {
+                        showToast('Event moved to ' + newDate, 'green');
+                    } else {
+                        showToast(data.error || 'Failed to update', 'red');
+                        info.revert();
+                    }
+                })
+                .catch(function() {
+                    showToast('Failed to update event date', 'red');
+                    info.revert();
+                });
+            },
+            eventResize: function(info) {
+                var evt = info.event;
+                fetch('api.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({
+                        action: 'update_event_date',
+                        event_id: evt.extendedProps.id,
+                        new_date: evt.startStr,
+                        new_end_date: evt.endStr || '',
+                        csrf_token: CSRF
+                    })
+                })
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    if (data.success) {
+                        showToast('Event resized', 'green');
+                    } else {
+                        showToast(data.error || 'Failed to update', 'red');
+                        info.revert();
+                    }
+                })
+                .catch(function() {
+                    showToast('Failed to update event', 'red');
+                    info.revert();
+                });
+            },
             events: function (info, successCallback, failureCallback) {
                 const params = new URLSearchParams({
                     action: 'events',
@@ -178,12 +237,72 @@
         return sel ? sel.value : '';
     }
 
+    // --- Nav Search ---
+    function initNavSearch() {
+        var input = document.getElementById('navSearchInput');
+        var sidenavInput = document.getElementById('sidenavSearchInput');
+        var results = document.getElementById('navSearchResults');
+        var debounceTimer = null;
+
+        function doSearch(query) {
+            if (!query || query.length < 2) {
+                if (results) results.classList.add('hide');
+                return;
+            }
+            fetch('api.php?action=filter_events&search=' + encodeURIComponent(query))
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    if (!results) return;
+                    if (data.length === 0) {
+                        results.innerHTML = '<div class="search-result-item grey-text" style="padding:0.5rem 0.75rem;font-size:0.85rem">No results found</div>';
+                    } else {
+                        results.innerHTML = data.map(function(evt) {
+                            return '<a href="generate.php?event_id=' + evt.id + '" class="search-result-item">' +
+                                '<span class="type-dot type-dot-' + escapeHtml(evt.event_type) + '"></span>' +
+                                '<span>' + escapeHtml(evt.title) + '</span>' +
+                                '<span class="grey-text" style="font-size:0.75rem;margin-left:auto">' + (evt.event_date || '') + '</span>' +
+                                '</a>';
+                        }).join('');
+                    }
+                    results.classList.remove('hide');
+                });
+        }
+
+        if (input) {
+            input.addEventListener('input', function() {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(function() { doSearch(input.value.trim()); }, 300);
+            });
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') { results && results.classList.add('hide'); }
+            });
+            document.addEventListener('click', function(e) {
+                if (results && !results.contains(e.target) && e.target !== input) {
+                    results.classList.add('hide');
+                }
+            });
+        }
+
+        if (sidenavInput) {
+            sidenavInput.addEventListener('input', function() {
+                clearTimeout(debounceTimer);
+                var q = sidenavInput.value.trim();
+                if (q.length >= 2) {
+                    window.location.href = 'events.php?search=' + encodeURIComponent(q);
+                }
+            });
+        }
+    }
+
     // --- Event Modal ---
+    var currentModalEventId = null;
+
     function openEventModal(event) {
         const modal = document.getElementById('eventModal');
         if (!modal) return;
 
         const ext = event.extendedProps;
+        currentModalEventId = ext.id;
 
         modal.querySelector('.modal-title-text').textContent = event.title;
         modal.querySelector('#modalEventDate').textContent = formatDate(event.start);
@@ -215,11 +334,89 @@
             expBtn.href = 'export.php?scope=event&event_id=' + ext.id;
         }
 
+        // Load notes
+        loadEventNotes(ext.id);
+
         var instance = M.Modal.getInstance(modal);
         if (instance) {
             instance.open();
         }
     }
+
+    // --- Event Notes ---
+    function loadEventNotes(eventId) {
+        var list = document.getElementById('eventNotesList');
+        if (!list) return;
+        list.innerHTML = '<div class="grey-text small">Loading notes...</div>';
+        fetch('api.php?action=get_notes&event_id=' + eventId)
+            .then(function(r) { return r.json(); })
+            .then(function(notes) { renderNotes(notes); })
+            .catch(function() { list.innerHTML = ''; });
+    }
+
+    function renderNotes(notes) {
+        var list = document.getElementById('eventNotesList');
+        if (!list) return;
+        if (!notes || notes.length === 0) {
+            list.innerHTML = '<div class="grey-text small" style="padding:0.25rem 0">No notes yet.</div>';
+            return;
+        }
+        list.innerHTML = notes.map(function(note) {
+            var date = new Date(note.created_at);
+            var dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+            return '<div class="note-item" data-note-id="' + note.id + '">' +
+                '<div class="flex-between">' +
+                '<span class="small">' + escapeHtml(note.note_text) + '</span>' +
+                '<button class="btn-flat btn-small waves-effect red-text" onclick="deleteNote(' + note.id + ')" style="padding:0 0.25rem;min-width:0">' +
+                '<i class="material-icons" style="font-size:1rem">close</i></button>' +
+                '</div>' +
+                '<div class="grey-text" style="font-size:0.7rem">' + dateStr + '</div>' +
+                '</div>';
+        }).join('');
+    }
+
+    window.addNote = function() {
+        var input = document.getElementById('noteInput');
+        var text = (input ? input.value.trim() : '');
+        if (!text || !currentModalEventId) return;
+
+        fetch('api.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+                action: 'add_note',
+                event_id: currentModalEventId,
+                note_text: text,
+                csrf_token: CSRF
+            })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data.success) {
+                input.value = '';
+                loadEventNotes(currentModalEventId);
+                showToast('Note added', 'green');
+            }
+        });
+    };
+
+    window.deleteNote = function(noteId) {
+        fetch('api.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+                action: 'delete_note',
+                note_id: noteId,
+                csrf_token: CSRF
+            })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data.success) {
+                loadEventNotes(currentModalEventId);
+            }
+        });
+    };
 
     // --- Toast Notifications ---
     window.showToast = function (message, type = 'blue') {

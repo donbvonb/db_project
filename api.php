@@ -39,6 +39,27 @@ switch ($action) {
         verifyCsrf();
         handleSettings();
         break;
+    case 'get_notes':
+        handleGetNotes();
+        break;
+    case 'add_note':
+        verifyCsrf();
+        handleAddNote();
+        break;
+    case 'delete_note':
+        verifyCsrf();
+        handleDeleteNote();
+        break;
+    case 'update_event_date':
+        verifyCsrf();
+        handleUpdateEventDate();
+        break;
+    case 'brief_history':
+        handleBriefHistory();
+        break;
+    case 'get_campaigns':
+        handleGetCampaigns();
+        break;
     default:
         jsonResponse(['error' => 'Unknown action'], 400);
 }
@@ -68,6 +89,9 @@ function handleEvents(): void
     $stmt = $db->prepare($sql);
     $stmt->execute($params);
     $events = $stmt->fetchAll();
+
+    // Expand recurring events into the visible range
+    $events = expandRecurringEvents($events, $start, $end);
 
     $colors = EVENT_TYPE_COLORS;
     $output = [];
@@ -289,6 +313,10 @@ function handleFilterEvents(): void
 
     $sql .= " ORDER BY event_date ASC";
 
+    if ($search) {
+        $sql .= " LIMIT 10";
+    }
+
     $stmt = getDb()->prepare($sql);
     $stmt->execute($params);
 
@@ -309,4 +337,77 @@ function handleSettings(): void
     $stmt->execute([$value, $key]);
 
     jsonResponse(['success' => true]);
+}
+
+// --- Event Notes ---
+function handleGetNotes(): void
+{
+    $eventId = (int) ($_GET['event_id'] ?? 0);
+    if ($eventId <= 0) {
+        jsonResponse(['error' => 'Event ID required'], 400);
+    }
+    jsonResponse(getEventNotes($eventId));
+}
+
+function handleAddNote(): void
+{
+    $eventId = (int) ($_POST['event_id'] ?? 0);
+    $text = trim($_POST['note_text'] ?? '');
+    if ($eventId <= 0 || !$text) {
+        jsonResponse(['error' => 'Event ID and note text required'], 400);
+    }
+    $id = addEventNote($eventId, sanitizeInput($text));
+    jsonResponse(['success' => true, 'id' => $id]);
+}
+
+function handleDeleteNote(): void
+{
+    $noteId = (int) ($_POST['note_id'] ?? 0);
+    if ($noteId <= 0) {
+        jsonResponse(['error' => 'Note ID required'], 400);
+    }
+    deleteEventNote($noteId);
+    jsonResponse(['success' => true]);
+}
+
+// --- Update Event Date (Drag-Drop) ---
+function handleUpdateEventDate(): void
+{
+    $eventId = (int) ($_POST['event_id'] ?? 0);
+    $newDate = $_POST['new_date'] ?? '';
+    $newEndDate = $_POST['new_end_date'] ?? null;
+
+    if ($eventId <= 0 || !$newDate) {
+        jsonResponse(['error' => 'Event ID and new date required'], 400);
+    }
+
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $newDate)) {
+        jsonResponse(['error' => 'Invalid date format'], 400);
+    }
+
+    $db = getDb();
+    if ($newEndDate && preg_match('/^\d{4}-\d{2}-\d{2}$/', $newEndDate)) {
+        // FullCalendar sends exclusive end date, convert to inclusive
+        $inclusiveEnd = date('Y-m-d', strtotime($newEndDate . ' -1 day'));
+        $stmt = $db->prepare("UPDATE events SET event_date = ?, end_date = ? WHERE id = ?");
+        $stmt->execute([$newDate, $inclusiveEnd, $eventId]);
+    } else {
+        $stmt = $db->prepare("UPDATE events SET event_date = ? WHERE id = ?");
+        $stmt->execute([$newDate, $eventId]);
+    }
+
+    jsonResponse(['success' => true]);
+}
+
+// --- Brief History ---
+function handleBriefHistory(): void
+{
+    $limit = (int) ($_GET['limit'] ?? 50);
+    jsonResponse(getAllBriefs(min($limit, 100)));
+}
+
+// --- Get Campaigns (for Kanban refresh) ---
+function handleGetCampaigns(): void
+{
+    jsonResponse(getCampaignsByStatus());
 }

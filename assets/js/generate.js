@@ -12,6 +12,7 @@
         initCategoryCards();
         initGenerateButton();
         initPreselection();
+        initBriefHistory();
     });
 
     // --- Category Card Selection ---
@@ -275,6 +276,116 @@
             showToast('Hashtags copied to clipboard!', 'green');
         });
     };
+
+    // --- Brief History ---
+    function initBriefHistory() {
+        var listEl = document.getElementById('briefHistoryList');
+        var countEl = document.getElementById('briefHistoryCount');
+        if (!listEl) return;
+
+        fetch('api.php?action=brief_history&limit=30')
+            .then(function(r) { return r.json(); })
+            .then(function(briefs) {
+                if (countEl) countEl.textContent = briefs.length;
+                if (briefs.length === 0) {
+                    listEl.innerHTML = '<div class="grey-text small">No briefs generated yet.</div>';
+                    return;
+                }
+                listEl.innerHTML = briefs.map(function(b) {
+                    var dateStr = b.generated_at ? new Date(b.generated_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+                    return '<div class="brief-history-item">' +
+                        '<div class="flex-between">' +
+                        '<div>' +
+                        '<strong class="small">' + escapeHtml(b.campaign_theme) + '</strong>' +
+                        '<div class="grey-text" style="font-size:0.75rem">' + escapeHtml(b.event_title) + ' &middot; ' + escapeHtml(b.category_name) + '</div>' +
+                        '</div>' +
+                        '<div style="text-align:right">' +
+                        '<span class="grey-text" style="font-size:0.7rem">' + dateStr + '</span>' +
+                        (b.is_saved == 1 ? ' <i class="material-icons green-text" style="font-size:0.9rem;vertical-align:middle">bookmark</i>' : '') +
+                        '<br><a href="#!" class="btn-flat btn-small waves-effect" style="font-size:0.7rem;padding:0 0.5rem" onclick="loadHistoryBrief(' + b.event_id + ',' + b.category_id + ')">Load</a>' +
+                        '</div></div></div>';
+                }).join('');
+
+                // Re-init collapsible
+                M.Collapsible.init(document.querySelectorAll('.brief-history-section .collapsible'));
+            })
+            .catch(function() {
+                listEl.innerHTML = '<div class="grey-text small">Failed to load history.</div>';
+            });
+    }
+
+    window.loadHistoryBrief = function(eventId, categoryId) {
+        var eventSelect = document.getElementById('eventSelect');
+        eventSelect.value = eventId;
+
+        // Select category card
+        document.querySelectorAll('.category-card').forEach(function(c) { c.classList.remove('selected'); });
+        var catCard = document.querySelector('.category-card[data-category-id="' + categoryId + '"]');
+        if (catCard) {
+            catCard.classList.add('selected');
+            selectedCategory = categoryId;
+        }
+
+        updateGenerateButton();
+        generateBrief();
+    };
+
+    // --- Social Media Preview ---
+    window.toggleSocialView = function(platform, view, btn) {
+        var posts = document.getElementById(platform + 'Posts');
+        var preview = document.getElementById(platform + 'Preview');
+        if (!posts || !preview) return;
+
+        // Toggle active button
+        btn.parentElement.querySelectorAll('button').forEach(function(b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+
+        if (view === 'text') {
+            posts.classList.remove('hide');
+            preview.classList.add('hide');
+        } else {
+            posts.classList.add('hide');
+            preview.classList.remove('hide');
+            if (currentBrief) {
+                var platformPosts = platform === 'facebook' ? currentBrief.social_facebook :
+                    platform === 'instagram' ? currentBrief.social_instagram : currentBrief.social_twitter;
+                renderSocialPreview(platform, platformPosts, typeof BUSINESS_NAME !== 'undefined' ? BUSINESS_NAME : 'My Business');
+            }
+        }
+    };
+
+    function renderSocialPreview(platform, posts, businessName) {
+        var container = document.getElementById(platform + 'Preview');
+        if (!container || !posts || posts.length === 0) return;
+
+        var avatarHtml = '<div style="width:36px;height:36px;border-radius:50%;background:#ccc;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="material-icons" style="font-size:1.2rem;color:#fff">person</i></div>';
+        var html = '';
+
+        posts.forEach(function(post, i) {
+            if (platform === 'facebook') {
+                html += '<div class="preview-card fb-card">' +
+                    '<div class="preview-header">' + avatarHtml +
+                    '<div><strong>' + escapeHtml(businessName) + '</strong><div class="grey-text" style="font-size:0.7rem">Just now &middot; <i class="material-icons" style="font-size:0.7rem;vertical-align:middle">public</i></div></div></div>' +
+                    '<div class="preview-body">' + escapeHtml(post) + '</div>' +
+                    '<div class="preview-actions"><span><i class="material-icons" style="font-size:1rem;vertical-align:middle">thumb_up_off_alt</i> Like</span><span><i class="material-icons" style="font-size:1rem;vertical-align:middle">chat_bubble_outline</i> Comment</span><span><i class="material-icons" style="font-size:1rem;vertical-align:middle">share</i> Share</span></div></div>';
+            } else if (platform === 'instagram') {
+                html += '<div class="preview-card ig-card">' +
+                    '<div class="preview-header">' + avatarHtml +
+                    '<strong style="font-size:0.85rem">' + escapeHtml(businessName.toLowerCase().replace(/\s/g, '')) + '</strong></div>' +
+                    '<div class="preview-img"><i class="material-icons" style="font-size:3rem;color:#ccc">image</i></div>' +
+                    '<div class="preview-ig-actions"><span><i class="material-icons" style="font-size:1.2rem">favorite_border</i></span><span><i class="material-icons" style="font-size:1.2rem">chat_bubble_outline</i></span><span><i class="material-icons" style="font-size:1.2rem">send</i></span></div>' +
+                    '<div class="preview-body"><strong style="font-size:0.8rem">' + escapeHtml(businessName.toLowerCase().replace(/\s/g, '')) + '</strong> ' + escapeHtml(post) + '</div></div>';
+            } else {
+                html += '<div class="preview-card tw-card">' +
+                    '<div class="preview-header">' + avatarHtml +
+                    '<div><strong style="font-size:0.85rem">' + escapeHtml(businessName) + '</strong> <span class="grey-text" style="font-size:0.8rem">@' + escapeHtml(businessName.toLowerCase().replace(/\s/g, '')) + ' &middot; now</span></div></div>' +
+                    '<div class="preview-body">' + escapeHtml(post) + '</div>' +
+                    '<div class="preview-actions"><span><i class="material-icons" style="font-size:1rem">chat_bubble_outline</i></span><span><i class="material-icons" style="font-size:1rem">repeat</i></span><span><i class="material-icons" style="font-size:1rem">favorite_border</i></span><span><i class="material-icons" style="font-size:1rem">share</i></span></div></div>';
+            }
+        });
+
+        container.innerHTML = html;
+    }
 
     // --- Helpers ---
     function formatDate(dateStr) {

@@ -181,6 +181,66 @@ html.dark-mode .parallax-header {
     background: linear-gradient(135deg, #0f3460, #1a1a2e) !important;
 }
 
+html.dark-mode .search-results-dropdown {
+    background: var(--mc-card-bg);
+    border-color: var(--mc-border);
+}
+
+html.dark-mode .search-result-item:hover {
+    background: rgba(255,255,255,0.05);
+}
+
+html.dark-mode .note-item {
+    border-color: var(--mc-border);
+}
+
+html.dark-mode .event-notes-section {
+    border-color: var(--mc-border);
+}
+
+html.dark-mode .bulk-export-bar {
+    background: var(--mc-card-bg);
+    border-color: var(--mc-primary);
+}
+
+html.dark-mode .brief-history-item {
+    border-color: var(--mc-border);
+}
+
+html.dark-mode .brief-history-section .collapsible {
+    border-color: var(--mc-border);
+}
+
+html.dark-mode .preview-card {
+    background: var(--mc-card-bg);
+    border-color: var(--mc-border);
+}
+
+html.dark-mode .preview-actions {
+    border-color: var(--mc-border);
+}
+
+html.dark-mode .ig-card .preview-img {
+    background: var(--mc-bg-alt);
+}
+
+html.dark-mode .kanban-column {
+    background: var(--mc-bg-alt);
+}
+
+html.dark-mode .kanban-card {
+    background: var(--mc-card-bg);
+    border-color: var(--mc-border);
+}
+
+html.dark-mode .kanban-column-body.drag-over {
+    background: rgba(13, 110, 253, 0.12);
+}
+
+html.dark-mode .csv-import-preview table {
+    color: var(--mc-text);
+}
+
 /* ===== LAYOUT ===== */
 body {
     min-height: 100vh;
@@ -812,23 +872,324 @@ span.potential-critical {
     .parallax-header h4 {
         font-size: 1.2rem;
     }
+
+    .kanban-board {
+        flex-direction: column;
+    }
+
+    .kanban-column {
+        max-width: none;
+        min-width: auto;
+    }
+
+    .nav-search-wrapper {
+        display: none;
+    }
+}
+
+/* ===== NAV SEARCH ===== */
+.nav-search-wrapper {
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 0.5rem;
+}
+
+.nav-search-wrapper input::placeholder {
+    color: rgba(255,255,255,0.5);
+}
+
+.search-results-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--mc-card-bg);
+    border: 1px solid var(--mc-border);
+    border-radius: 0 0 4px 4px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    z-index: 1001;
+    max-height: 300px;
+    overflow-y: auto;
+    min-width: 280px;
+}
+
+.search-result-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    color: var(--mc-text) !important;
+    font-size: 0.85rem;
+    border-bottom: 1px solid var(--mc-border);
+    transition: background 0.15s;
+}
+
+.search-result-item:hover {
+    background: var(--mc-bg-alt);
+}
+
+.search-result-item:last-child {
+    border-bottom: none;
+}
+
+/* ===== EVENT NOTES ===== */
+.event-notes-section {
+    border-top: 1px solid var(--mc-border);
+    padding-top: 0.75rem;
+}
+
+.note-item {
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--mc-border);
+}
+
+.note-item:last-child {
+    border-bottom: none;
+}
+
+.note-input-wrapper input {
+    background: var(--mc-bg) !important;
+}
+
+/* ===== BULK EXPORT BAR ===== */
+.bulk-export-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--mc-card-bg);
+    border-top: 2px solid var(--mc-primary);
+    padding: 0.75rem 0;
+    z-index: 998;
+    box-shadow: 0 -2px 8px rgba(0,0,0,0.1);
+}
+
+/* ===== BRIEF HISTORY ===== */
+.brief-history-section .collapsible {
+    border: 1px solid var(--mc-border);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.brief-history-section .collapsible-header {
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.brief-history-item {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--mc-border);
+}
+
+.brief-history-item:last-child {
+    border-bottom: none;
+}
+
+/* ===== SOCIAL PREVIEW MOCKUPS ===== */
+.social-view-toggle button {
+    font-size: 0.8rem !important;
+    border: 1px solid var(--mc-border) !important;
+    margin-right: 0.25rem;
+}
+
+.social-view-toggle button.active {
+    background: var(--mc-primary) !important;
+    color: #fff !important;
+    border-color: var(--mc-primary) !important;
+}
+
+.social-preview-mockup {
+    max-width: 500px;
+}
+
+.preview-card {
+    border: 1px solid var(--mc-border);
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    overflow: hidden;
+    background: var(--mc-card-bg);
+}
+
+.preview-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem;
+}
+
+.preview-body {
+    padding: 0 0.75rem 0.75rem;
+    font-size: 0.85rem;
+    white-space: pre-line;
+}
+
+.preview-actions {
+    display: flex;
+    gap: 1.5rem;
+    padding: 0.5rem 0.75rem;
+    border-top: 1px solid var(--mc-border);
+    font-size: 0.8rem;
+    color: var(--mc-text-muted);
+}
+
+.preview-actions span {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    cursor: default;
+}
+
+/* Facebook Preview */
+.fb-card {
+    border-color: #e4e6eb;
+}
+
+.fb-card .preview-header {
+    border-bottom: none;
+}
+
+/* Instagram Preview */
+.ig-card .preview-img {
+    background: #f0f0f0;
+    height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.preview-ig-actions {
+    display: flex;
+    gap: 1rem;
+    padding: 0.5rem 0.75rem;
+}
+
+/* Twitter/X Preview */
+.tw-card {
+    border-color: #cfd9de;
+}
+
+/* ===== KANBAN BOARD ===== */
+.kanban-board {
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    padding-bottom: 1rem;
+    min-height: 400px;
+}
+
+.kanban-column {
+    flex: 1;
+    min-width: 220px;
+    max-width: 300px;
+    background: var(--mc-bg-alt);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.kanban-column-header {
+    padding: 0.75rem;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.kanban-column-body {
+    padding: 0.5rem;
+    min-height: 200px;
+    transition: background 0.2s;
+}
+
+.kanban-column-body.drag-over {
+    background: rgba(13, 110, 253, 0.08);
+    outline: 2px dashed var(--mc-primary);
+    outline-offset: -2px;
+    border-radius: 0 0 8px 8px;
+}
+
+.kanban-card {
+    background: var(--mc-card-bg);
+    border: 1px solid var(--mc-border);
+    border-radius: 6px;
+    padding: 0.75rem;
+    margin-bottom: 0.5rem;
+    cursor: grab;
+    transition: box-shadow 0.2s, transform 0.2s;
+}
+
+.kanban-card:hover {
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    transform: translateY(-1px);
+}
+
+.kanban-card.dragging {
+    opacity: 0.5;
+    transform: rotate(2deg);
+}
+
+.kanban-card-title {
+    font-weight: 600;
+    font-size: 0.85rem;
+    margin-bottom: 0.25rem;
+}
+
+/* Status border indicators */
+.status-draft { border-left: 3px solid #6c757d; }
+.status-planned { border-left: 3px solid #0d6efd; }
+.status-active { border-left: 3px solid #198754; }
+.status-completed { border-left: 3px solid #6f42c1; }
+.status-cancelled { border-left: 3px solid #dc3545; }
+
+/* ===== CSV IMPORT ===== */
+.csv-import-preview table {
+    font-size: 0.8rem;
+}
+
+.csv-import-preview table td,
+.csv-import-preview table th {
+    padding: 0.35rem 0.5rem;
 }
 
 /* ===== PRINT ===== */
 @media print {
     nav, .sidebar, .no-print, footer, .sidenav-overlay, .breadcrumb-bar,
-    .parallax-header, .fixed-action-btn {
+    .parallax-header, .fixed-action-btn, .bulk-export-bar,
+    .social-view-toggle, .brief-history-section {
         display: none !important;
+    }
+
+    body {
+        background: #fff !important;
+        color: #000 !important;
     }
 
     .brief-section {
         break-inside: avoid;
         border: 1px solid #ccc;
+        background: #fff !important;
+        color: #000 !important;
     }
 
     .copy-btn {
         display: none;
     }
+
+    /* Show all social tabs for printing */
+    #tab-facebook, #tab-instagram, #tab-twitter {
+        display: block !important;
+        height: auto !important;
+    }
+
+    #tab-facebook::before { content: 'Facebook Posts'; font-weight: 700; display: block; margin-bottom: 0.5rem; }
+    #tab-instagram::before { content: 'Instagram Posts'; font-weight: 700; display: block; margin-bottom: 0.5rem; }
+    #tab-twitter::before { content: 'Twitter / X Posts'; font-weight: 700; display: block; margin-bottom: 0.5rem; }
+
+    .tabs { display: none !important; }
+
+    .social-preview-mockup { display: none !important; }
+
+    .card { box-shadow: none !important; border: 1px solid #ddd; }
+
+    a { color: #000 !important; }
 }
 
 /* Loading spinner / progress */

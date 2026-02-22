@@ -217,6 +217,20 @@ function handleExport(string $scope, bool $includeBrief): void
             $filename = 'marketing-campaign-' . $campaignId;
             break;
 
+        case 'selected':
+            $ids = $_GET['ids'] ?? '';
+            $idList = array_filter(array_map('intval', explode(',', $ids)));
+            if (empty($idList)) { die('No event IDs provided'); }
+            $placeholders = implode(',', array_fill(0, count($idList), '?'));
+            $stmt = $db->prepare("SELECT * FROM events WHERE id IN ($placeholders) AND is_active = 1 ORDER BY event_date ASC");
+            $stmt->execute($idList);
+            $events = $stmt->fetchAll();
+            foreach ($events as $event) {
+                addEventToICS($ics, $event, $db, $includeBrief);
+            }
+            $filename = 'marketing-selected-' . count($idList);
+            break;
+
         case 'all':
         default:
             $year = (int) ($_GET['year'] ?? date('Y'));

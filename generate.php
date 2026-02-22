@@ -10,6 +10,7 @@ $events = getAllActiveEvents();
 
 $preselectedEvent = (int) ($_GET['event_id'] ?? 0);
 $preselectedCategory = (int) ($_GET['category_id'] ?? 0);
+$businessName = getSetting('business_name', 'My Business');
 ?>
 
 <div class="container-wide main-content py-4">
@@ -138,13 +139,28 @@ $preselectedCategory = (int) ($_GET['category_id'] ?? 0);
                             </ul>
                         </div>
                         <div id="tab-facebook" class="col s12" style="padding-top:1rem">
+                            <div class="social-view-toggle mb-1 no-print">
+                                <button class="btn-flat btn-small waves-effect active" onclick="toggleSocialView('facebook','text',this)">Text</button>
+                                <button class="btn-flat btn-small waves-effect" onclick="toggleSocialView('facebook','preview',this)">Preview</button>
+                            </div>
                             <div id="facebookPosts"></div>
+                            <div id="facebookPreview" class="social-preview-mockup fb-preview hide"></div>
                         </div>
                         <div id="tab-instagram" class="col s12" style="padding-top:1rem">
+                            <div class="social-view-toggle mb-1 no-print">
+                                <button class="btn-flat btn-small waves-effect active" onclick="toggleSocialView('instagram','text',this)">Text</button>
+                                <button class="btn-flat btn-small waves-effect" onclick="toggleSocialView('instagram','preview',this)">Preview</button>
+                            </div>
                             <div id="instagramPosts"></div>
+                            <div id="instagramPreview" class="social-preview-mockup ig-preview hide"></div>
                         </div>
                         <div id="tab-twitter" class="col s12" style="padding-top:1rem">
+                            <div class="social-view-toggle mb-1 no-print">
+                                <button class="btn-flat btn-small waves-effect active" onclick="toggleSocialView('twitter','text',this)">Text</button>
+                                <button class="btn-flat btn-small waves-effect" onclick="toggleSocialView('twitter','preview',this)">Preview</button>
+                            </div>
                             <div id="twitterPosts"></div>
+                            <div id="twitterPreview" class="social-preview-mockup tw-preview hide"></div>
                         </div>
                     </div>
                 </div>
@@ -213,8 +229,25 @@ $preselectedCategory = (int) ($_GET['category_id'] ?? 0);
                     </button>
                 </div>
             </div>
+
+            <!-- Brief History Section -->
+            <div class="brief-history-section mt-3">
+                <ul class="collapsible">
+                    <li>
+                        <div class="collapsible-header">
+                            <i class="material-icons">history</i> Brief History
+                            <span class="new badge grey" data-badge-caption="" id="briefHistoryCount">0</span>
+                        </div>
+                        <div class="collapsible-body" style="padding:0.75rem">
+                            <div id="briefHistoryList"></div>
+                        </div>
+                    </li>
+                </ul>
+            </div>
         </div>
     </div>
 </div>
+
+<script>var BUSINESS_NAME = <?= json_encode($businessName) ?>;</script>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

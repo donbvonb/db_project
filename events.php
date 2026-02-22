@@ -20,19 +20,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $prepDays = (int) ($_POST['prep_days_before'] ?? 14);
         $hashtagsRaw = trim($_POST['hashtags_raw'] ?? '');
         $hashtags = $hashtagsRaw ? json_encode(array_map('trim', explode(',', $hashtagsRaw))) : '[]';
+        $recurrence = $_POST['recurrence'] ?? 'none';
+        $recurrenceRule = trim($_POST['recurrence_rule'] ?? '') ?: null;
 
         if (!$title || !$eventDate) {
             flashMessage('danger', 'Title and event date are required.');
         } else {
             $db = getDb();
             if ($postAction === 'create') {
-                $stmt = $db->prepare("INSERT INTO events (title, slug, description, event_date, end_date, event_type, hashtags, marketing_potential, prep_days_before, is_system) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)");
-                $stmt->execute([$title, slugify($title), $description, $eventDate, $endDate, $eventType, $hashtags, $potential, $prepDays]);
+                $stmt = $db->prepare("INSERT INTO events (title, slug, description, event_date, end_date, event_type, recurrence, recurrence_rule, hashtags, marketing_potential, prep_days_before, is_system) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)");
+                $stmt->execute([$title, slugify($title), $description, $eventDate, $endDate, $eventType, $recurrence, $recurrenceRule, $hashtags, $potential, $prepDays]);
                 flashMessage('success', "Event '$title' created successfully!");
             } else {
                 $id = (int) ($_POST['event_id'] ?? 0);
-                $stmt = $db->prepare("UPDATE events SET title = ?, slug = ?, description = ?, event_date = ?, end_date = ?, event_type = ?, hashtags = ?, marketing_potential = ?, prep_days_before = ? WHERE id = ?");
-                $stmt->execute([$title, slugify($title), $description, $eventDate, $endDate, $eventType, $hashtags, $potential, $prepDays, $id]);
+                $stmt = $db->prepare("UPDATE events SET title = ?, slug = ?, description = ?, event_date = ?, end_date = ?, event_type = ?, recurrence = ?, recurrence_rule = ?, hashtags = ?, marketing_potential = ?, prep_days_before = ? WHERE id = ?");
+                $stmt->execute([$title, slugify($title), $description, $eventDate, $endDate, $eventType, $recurrence, $recurrenceRule, $hashtags, $potential, $prepDays, $id]);
                 flashMessage('success', "Event '$title' updated successfully!");
             }
         }
@@ -49,6 +51,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flashMessage('success', 'Event deleted.');
         } else {
             flashMessage('warning', 'System events cannot be deleted. You can deactivate them instead.');
+        }
+        header('Location: events.php');
+        exit;
+    }
+
+    if ($postAction === 'duplicate') {
+        $id = (int) ($_POST['event_id'] ?? 0);
+        $event = getEventById($id);
+        if ($event) {
+            $db = getDb();
+            $newTitle = $event['title'] . ' (Copy)';
+            $stmt = $db->prepare("INSERT INTO events (title, slug, description, event_date, end_date, event_type, recurrence, recurrence_rule, hashtags, marketing_potential, prep_days_before, is_system) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)");
+            $stmt->execute([
+                $newTitle, slugify($newTitle), $event['description'],
+                $event['event_date'], $event['end_date'], $event['event_type'],
+                $event['recurrence'], $event['recurrence_rule'], $event['hashtags'],
+                $event['marketing_potential'], $event['prep_days_before']
+            ]);
+            flashMessage('success', "Event duplicated as '$newTitle'.");
+        } else {
+            flashMessage('danger', 'Event not found.');
         }
         header('Location: events.php');
         exit;
@@ -156,6 +179,7 @@ $potentialLabels = POTENTIAL_LABELS;
             <table class="striped highlight">
                 <thead>
                     <tr>
+                        <th style="width:40px"><label><input type="checkbox" class="filled-in" id="selectAllEvents"><span></span></label></th>
                         <th>Event</th>
                         <th>Date</th>
                         <th>Type</th>
@@ -167,10 +191,11 @@ $potentialLabels = POTENTIAL_LABELS;
                 </thead>
                 <tbody>
                     <?php if (empty($events)): ?>
-                    <tr><td colspan="7" class="center-align grey-text" style="padding:2rem">No events found.</td></tr>
+                    <tr><td colspan="8" class="center-align grey-text" style="padding:2rem">No events found.</td></tr>
                     <?php endif; ?>
                     <?php foreach ($events as $evt): ?>
                     <tr class="<?= !$evt['is_active'] ? 'grey lighten-3' : '' ?>">
+                        <td><label><input type="checkbox" class="filled-in bulk-select-cb" value="<?= $evt['id'] ?>"><span></span></label></td>
                         <td>
                             <div class="flex-row flex-gap-1">
                                 <span class="type-dot type-dot-<?= $evt['event_type'] ?>"></span>
@@ -212,6 +237,14 @@ $potentialLabels = POTENTIAL_LABELS;
                             <a href="export.php?scope=event&event_id=<?= $evt['id'] ?>" class="btn-flat btn-small waves-effect green-text" title="Export ICS" style="padding:0 0.5rem">
                                 <i class="material-icons" style="font-size:1.2rem">file_download</i>
                             </a>
+                            <form method="POST" style="display:inline">
+                                <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
+                                <input type="hidden" name="form_action" value="duplicate">
+                                <input type="hidden" name="event_id" value="<?= $evt['id'] ?>">
+                                <button type="submit" class="btn-flat btn-small waves-effect" title="Duplicate" style="padding:0 0.5rem">
+                                    <i class="material-icons" style="font-size:1.2rem">content_copy</i>
+                                </button>
+                            </form>
                             <button class="btn-flat btn-small waves-effect" title="Edit" style="padding:0 0.5rem" onclick="editEvent(<?= htmlspecialchars(json_encode($evt), ENT_QUOTES, 'UTF-8') ?>)">
                                 <i class="material-icons" style="font-size:1.2rem">edit</i>
                             </button>
@@ -231,6 +264,16 @@ $potentialLabels = POTENTIAL_LABELS;
                 </tbody>
             </table>
         </div>
+    </div>
+</div>
+
+<!-- Bulk Export Bar -->
+<div id="bulkExportBar" class="bulk-export-bar hide">
+    <div class="container-wide flex-between">
+        <span><strong id="bulkCount">0</strong> events selected</span>
+        <button class="btn waves-effect waves-light green" onclick="exportSelected()">
+            <i class="material-icons left">file_download</i>Export Selected (ICS)
+        </button>
     </div>
 </div>
 
@@ -301,6 +344,21 @@ $potentialLabels = POTENTIAL_LABELS;
                     <div class="chips-hashtag" id="formChips" data-initial="[]"></div>
                     <input type="hidden" name="hashtags_raw" id="formHashtags" class="chips-value">
                 </div>
+                <div class="col m6 s12">
+                    <label style="font-size:0.8rem;color:#9e9e9e">Recurrence</label>
+                    <select name="recurrence" id="formRecurrence" class="browser-default" onchange="toggleRecurrenceRule()">
+                        <option value="none">None</option>
+                        <option value="yearly_fixed">Yearly (Fixed Date)</option>
+                        <option value="yearly_floating">Yearly (Floating)</option>
+                        <option value="custom">Custom</option>
+                    </select>
+                </div>
+                <div class="col m6 s12" id="recurrenceRuleWrapper" style="display:none">
+                    <div class="input-field compact">
+                        <input type="text" name="recurrence_rule" id="formRecurrenceRule" placeholder="e.g. 3rd_monday_january">
+                        <label for="formRecurrenceRule" class="active">Recurrence Rule</label>
+                    </div>
+                </div>
                 <div class="col s12">
                     <div class="input-field compact">
                         <textarea name="description" id="formDescription" class="materialize-textarea"></textarea>
@@ -317,6 +375,12 @@ $potentialLabels = POTENTIAL_LABELS;
 </div>
 
 <script>
+function toggleRecurrenceRule() {
+    var val = document.getElementById('formRecurrence').value;
+    var wrapper = document.getElementById('recurrenceRuleWrapper');
+    wrapper.style.display = (val === 'yearly_floating' || val === 'custom') ? '' : 'none';
+}
+
 function resetForm() {
     document.getElementById('formAction').value = 'create';
     document.getElementById('formEventId').value = '';
@@ -330,12 +394,14 @@ function resetForm() {
     document.getElementById('formPotential').value = 'medium';
     document.getElementById('formHashtags').value = '';
     document.getElementById('formDescription').value = '';
+    document.getElementById('formRecurrence').value = 'none';
+    document.getElementById('formRecurrenceRule').value = '';
+    toggleRecurrenceRule();
 
     // Reset chips
     var chipsEl = document.getElementById('formChips');
     var instance = M.Chips.getInstance(chipsEl);
     if (instance) {
-        // Remove all chips
         while (instance.chipsData.length > 0) {
             instance.deleteChip(0);
         }
@@ -360,6 +426,9 @@ function editEvent(evt) {
     document.getElementById('formPrep').value = evt.prep_days_before || 14;
     document.getElementById('formPotential').value = evt.marketing_potential || 'medium';
     document.getElementById('formDescription').value = evt.description || '';
+    document.getElementById('formRecurrence').value = evt.recurrence || 'none';
+    document.getElementById('formRecurrenceRule').value = evt.recurrence_rule || '';
+    toggleRecurrenceRule();
 
     // Set datepicker values
     document.getElementById('formDate').value = evt.event_date || '';
@@ -383,7 +452,6 @@ function editEvent(evt) {
             });
         } catch(e) {}
     }
-    // Sync hidden input
     var hidden = document.getElementById('formHashtags');
     if (instance && hidden) {
         hidden.value = instance.chipsData.map(function(c) { return c.tag; }).join(', ');
@@ -394,6 +462,44 @@ function editEvent(evt) {
 
     var modal = M.Modal.getInstance(document.getElementById('eventFormModal'));
     if (modal) modal.open();
+}
+
+// Bulk select
+(function() {
+    var selectAll = document.getElementById('selectAllEvents');
+    if (!selectAll) return;
+
+    selectAll.addEventListener('change', function() {
+        document.querySelectorAll('.bulk-select-cb').forEach(function(cb) {
+            cb.checked = selectAll.checked;
+        });
+        updateBulkBar();
+    });
+
+    document.querySelectorAll('.bulk-select-cb').forEach(function(cb) {
+        cb.addEventListener('change', updateBulkBar);
+    });
+})();
+
+function updateBulkBar() {
+    var checked = document.querySelectorAll('.bulk-select-cb:checked');
+    var bar = document.getElementById('bulkExportBar');
+    var count = document.getElementById('bulkCount');
+    if (checked.length > 0) {
+        bar.classList.remove('hide');
+        count.textContent = checked.length;
+    } else {
+        bar.classList.add('hide');
+    }
+}
+
+function exportSelected() {
+    var ids = [];
+    document.querySelectorAll('.bulk-select-cb:checked').forEach(function(cb) {
+        ids.push(cb.value);
+    });
+    if (ids.length === 0) return;
+    window.location.href = 'export.php?scope=selected&ids=' + ids.join(',');
 }
 
 <?php if ($showNew): ?>

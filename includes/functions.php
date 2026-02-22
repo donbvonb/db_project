@@ -129,6 +129,266 @@ function getBriefByEventAndCategory(int $eventId, int $categoryId): ?array
     return $row ?: null;
 }
 
+// --- Event Notes ---
+
+function getEventNotes(int $eventId): array
+{
+    $stmt = getDb()->prepare("SELECT * FROM event_notes WHERE event_id = ? ORDER BY created_at DESC");
+    $stmt->execute([$eventId]);
+    return $stmt->fetchAll();
+}
+
+function addEventNote(int $eventId, string $text): int
+{
+    $stmt = getDb()->prepare("INSERT INTO event_notes (event_id, note_text) VALUES (?, ?)");
+    $stmt->execute([$eventId, $text]);
+    return (int) getDb()->lastInsertId();
+}
+
+function deleteEventNote(int $noteId): void
+{
+    getDb()->prepare("DELETE FROM event_notes WHERE id = ?")->execute([$noteId]);
+}
+
+// --- Recurring Events ---
+
+function expandRecurringEvents(array $events, string $rangeStart, string $rangeEnd): array
+{
+    $expanded = [];
+    $rangeStartTs = strtotime($rangeStart);
+    $rangeEndTs = strtotime($rangeEnd);
+    $currentYear = (int) date('Y', $rangeStartTs);
+    $endYear = (int) date('Y', $rangeEndTs);
+
+    foreach ($events as $evt) {
+        $recurrence = $evt['recurrence'] ?? 'none';
+
+        if ($recurrence === 'none' || $recurrence === '') {
+            $expanded[] = $evt;
+            continue;
+        }
+
+        $origYear = (int) date('Y', strtotime($evt['event_date']));
+        $origMonth = (int) date('m', strtotime($evt['event_date']));
+        $origDay = (int) date('d', strtotime($evt['event_date']));
+        $duration = 0;
+        if ($evt['end_date']) {
+            $duration = (strtotime($evt['end_date']) - strtotime($evt['event_date'])) / 86400;
+        }
+
+        for ($y = $currentYear; $y <= $endYear; $y++) {
+            $newDate = null;
+
+            if ($recurrence === 'yearly_fixed') {
+                $newDate = sprintf('%04d-%02d-%02d', $y, $origMonth, min($origDay, (int) date('t', mktime(0, 0, 0, $origMonth, 1, $y))));
+            } elseif ($recurrence === 'yearly_floating' && $evt['recurrence_rule']) {
+                $newDate = resolveFloatingDate($evt['recurrence_rule'], $y);
+            } elseif ($recurrence === 'custom' && $evt['recurrence_rule']) {
+                $newDate = resolveFloatingDate($evt['recurrence_rule'], $y);
+            }
+
+            if (!$newDate) continue;
+
+            $newDateTs = strtotime($newDate);
+            $newEndDate = $duration > 0 ? date('Y-m-d', $newDateTs + ($duration * 86400)) : null;
+            $newEndTs = $newEndDate ? strtotime($newEndDate) : $newDateTs;
+
+            if ($newEndTs >= $rangeStartTs && $newDateTs <= $rangeEndTs) {
+                $instance = $evt;
+                $instance['event_date'] = $newDate;
+                $instance['end_date'] = $newEndDate;
+                $instance['year'] = $y;
+                $expanded[] = $instance;
+            }
+        }
+    }
+
+    return $expanded;
+}
+
+// --- Brief History ---
+
+function getAllBriefs(int $limit = 50): array
+{
+    $stmt = getDb()->prepare("SELECT cb.id, cb.event_id, cb.category_id, cb.campaign_theme, cb.is_saved, cb.generated_at,
+            e.title as event_title, e.event_date, cat.name as category_name, cat.color as category_color
+        FROM content_briefs cb
+        JOIN events e ON cb.event_id = e.id
+        JOIN categories cat ON cb.category_id = cat.id
+        ORDER BY cb.generated_at DESC
+        LIMIT ?");
+    $stmt->execute([$limit]);
+    return $stmt->fetchAll();
+}
+
+// --- Analytics ---
+
+function getEventCountsByType(): array
+{
+    return getDb()->query("SELECT event_type, COUNT(*) as count FROM events WHERE is_active = 1 GROUP BY event_type ORDER BY count DESC")->fetchAll();
+}
+
+function getEventCountsByMonth(int $year): array
+{
+    $stmt = getDb()->prepare("SELECT MONTH(event_date) as month, COUNT(*) as count FROM events WHERE is_active = 1 AND YEAR(event_date) = ? GROUP BY MONTH(event_date) ORDER BY month");
+    $stmt->execute([$year]);
+    return $stmt->fetchAll();
+}
+
+function getPotentialDistribution(): array
+{
+    return getDb()->query("SELECT marketing_potential, COUNT(*) as count FROM events WHERE is_active = 1 GROUP BY marketing_potential")->fetchAll();
+}
+
+function getBriefsGeneratedCount(): int
+{
+    return (int) getDb()->query("SELECT COUNT(*) as cnt FROM content_briefs")->fetch()['cnt'];
+}
+
+function getBriefCountsByMonth(int $year): array
+{
+    $stmt = getDb()->prepare("SELECT MONTH(generated_at) as month, COUNT(*) as count FROM content_briefs WHERE YEAR(generated_at) = ? GROUP BY MONTH(generated_at) ORDER BY month");
+    $stmt->execute([$year]);
+    return $stmt->fetchAll();
+}
+
+function getCampaignCountsByStatus(): array
+{
+    return getDb()->query("SELECT status, COUNT(*) as count FROM campaigns GROUP BY status")->fetchAll();
+}
+
+function getCampaignsByStatus(): array
+{
+    $stmt = getDb()->query("SELECT c.*, e.title as event_title, cat.name as category_name
+        FROM campaigns c
+        LEFT JOIN events e ON c.event_id = e.id
+        LEFT JOIN categories cat ON c.category_id = cat.id
+        ORDER BY c.start_date ASC");
+    $result = [];
+    foreach ($stmt->fetchAll() as $row) {
+        $result[$row['status']][] = $row;
+    }
+    return $result;
+}
+
+// --- CSV Import/Export ---
+
+function exportEventsAsCsv(): void
+{
+    $events = getDb()->query("SELECT id, title, description, event_date, end_date, event_type, recurrence, recurrence_rule, hashtags, marketing_potential, prep_days_before, is_system, is_active FROM events ORDER BY event_date ASC")->fetchAll();
+
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename=marketing-events-' . date('Y-m-d') . '.csv');
+
+    $out = fopen('php://output', 'w');
+    fputcsv($out, ['title', 'description', 'event_date', 'end_date', 'event_type', 'recurrence', 'recurrence_rule', 'hashtags', 'marketing_potential', 'prep_days_before']);
+
+    foreach ($events as $evt) {
+        fputcsv($out, [
+            $evt['title'],
+            $evt['description'],
+            $evt['event_date'],
+            $evt['end_date'],
+            $evt['event_type'],
+            $evt['recurrence'],
+            $evt['recurrence_rule'],
+            $evt['hashtags'],
+            $evt['marketing_potential'],
+            $evt['prep_days_before'],
+        ]);
+    }
+    fclose($out);
+}
+
+function parseCsvImport(string $filePath): array
+{
+    $rows = [];
+    $errors = [];
+    $handle = fopen($filePath, 'r');
+    if (!$handle) {
+        return ['rows' => [], 'errors' => ['Could not open uploaded file.']];
+    }
+
+    $header = fgetcsv($handle);
+    if (!$header) {
+        fclose($handle);
+        return ['rows' => [], 'errors' => ['CSV file is empty.']];
+    }
+
+    $header = array_map('strtolower', array_map('trim', $header));
+    $required = ['title', 'event_date', 'event_type'];
+    foreach ($required as $col) {
+        if (!in_array($col, $header)) {
+            fclose($handle);
+            return ['rows' => [], 'errors' => ["Missing required column: $col"]];
+        }
+    }
+
+    $lineNum = 1;
+    while (($data = fgetcsv($handle)) !== false) {
+        $lineNum++;
+        $row = array_combine($header, array_pad($data, count($header), ''));
+        $rowErrors = validateEventRow($row, $lineNum);
+        if (!empty($rowErrors)) {
+            $errors = array_merge($errors, $rowErrors);
+        }
+        $rows[] = $row;
+    }
+    fclose($handle);
+
+    return ['rows' => $rows, 'errors' => $errors];
+}
+
+function validateEventRow(array $row, int $line): array
+{
+    $errors = [];
+    if (empty(trim($row['title'] ?? ''))) {
+        $errors[] = "Row $line: Title is required.";
+    }
+    if (empty(trim($row['event_date'] ?? '')) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', trim($row['event_date']))) {
+        $errors[] = "Row $line: Valid event_date (YYYY-MM-DD) is required.";
+    }
+    $validTypes = ['holiday', 'shopping', 'social_media_day', 'awareness_month', 'seasonal', 'custom'];
+    if (!in_array(trim($row['event_type'] ?? ''), $validTypes)) {
+        $errors[] = "Row $line: Invalid event_type. Must be one of: " . implode(', ', $validTypes);
+    }
+    return $errors;
+}
+
+function importEvents(array $rows): int
+{
+    $db = getDb();
+    $stmt = $db->prepare("INSERT INTO events (title, slug, description, event_date, end_date, event_type, recurrence, recurrence_rule, hashtags, marketing_potential, prep_days_before, is_system) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)");
+
+    $count = 0;
+    foreach ($rows as $row) {
+        $title = trim($row['title'] ?? '');
+        $eventDate = trim($row['event_date'] ?? '');
+        $endDate = trim($row['end_date'] ?? '') ?: null;
+        $eventType = trim($row['event_type'] ?? 'custom');
+        $recurrence = trim($row['recurrence'] ?? 'none');
+        $recurrenceRule = trim($row['recurrence_rule'] ?? '') ?: null;
+        $hashtags = trim($row['hashtags'] ?? '[]');
+        $potential = trim($row['marketing_potential'] ?? 'medium');
+        $prepDays = (int) ($row['prep_days_before'] ?? 14) ?: 14;
+
+        if (!$title || !$eventDate) continue;
+
+        // Ensure hashtags is valid JSON
+        if ($hashtags && $hashtags[0] !== '[') {
+            $hashtags = json_encode(array_map('trim', explode(',', $hashtags)));
+        }
+
+        $stmt->execute([
+            $title, slugify($title), trim($row['description'] ?? ''),
+            $eventDate, $endDate, $eventType, $recurrence, $recurrenceRule,
+            $hashtags, $potential, $prepDays
+        ]);
+        $count++;
+    }
+    return $count;
+}
+
 // --- Date Helpers ---
 
 function resolveFloatingDate(string $rule, int $year): string
